@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tổng quan — Nhập kho</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Điều hướng chính">
+        <a class="sidebar__brand" href="index.html">
+          <span class="sidebar__mark">W</span>
+          <span>Quản lý nhập kho</span>
+        </a>
+        <nav class="side-nav">
+          <div class="side-nav__label">Nhập kho</div>
+          <a class="side-nav__link is-active" href="index.html">Tổng quan</a>
+          <a class="side-nav__link" href="pages/tiep-nhan.html">Tiếp nhận hàng</a>
+          <a class="side-nav__link" href="pages/nhap-hang.html">Nhập chi tiết hàng</a>
+          <a class="side-nav__link" href="pages/kiem-tra.html">Kiểm tra phiếu</a>
+          <a class="side-nav__link" href="pages/xac-nhan.html">Xác nhận nhập kho</a>
+        </nav>
+        <div class="sidebar__foot">Phiên bản giao diện 1.0</div>
+      </aside>
+
+      <div class="app-main">
+        <header class="topbar">
+          <div class="topbar__search">
+            <input type="search" placeholder="Tìm mã phiếu, mã đơn, SKU…" aria-label="Tìm kiếm" />
+          </div>
+          <div class="topbar__right">
+            <div class="topbar__user">
+              <div>
+                <strong>Nguyễn Trần Duy Hoàng</strong>
+                <span>Nhân viên kho · Kho trung tâm</span>
+              </div>
+              <div class="avatar" aria-hidden="true">NV</div>
+            </div>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="index.html">Trang chủ</a><span>/</span>Tổng quan
+          </nav>
+
+          <div class="page-head">
+            <div>
+              <h1>Xin chào</h1>
+              <p>Chọn bước trong quy trình nhập kho hoặc dùng menu bên trái.</p>
+            </div>
+            <div class="page-head__actions">
+              <button type="button" class="btn btn-secondary" id="btn-clear-session">Xóa phiên làm việc</button>
+            </div>
+          </div>
+
+          <div class="stat-grid" id="stat-grid">
+            <div class="stat">
+              <div class="stat__label">Dòng hàng nháp</div>
+              <div class="stat__value" id="stat-lines">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat__label">Phiếu tiếp nhận</div>
+              <div class="stat__value" id="stat-receipt">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat__label">Bước tiếp theo</div>
+              <div class="stat__value" style="font-size: 1rem; font-weight: 600" id="stat-next">Tiếp nhận</div>
+            </div>
+          </div>
+
+          <h2 class="section-title">Quy trình nhập kho</h2>
+          <div class="tile-grid">
+            <article class="tile">
+              <h3>Tiếp nhận hàng từ nhà cung cấp</h3>
+              <p>Ghi nhận mã đơn, ngày nhận và kết quả kiểm tra sơ bộ hàng đến kho.</p>
+              <span class="tile__meta">Bước 1</span>
+              <a class="btn btn-primary" href="pages/tiep-nhan.html">Mở</a>
+            </article>
+            <article class="tile">
+              <h3>Nhập chi tiết hàng hóa</h3>
+              <p>Khai báo SKU, tên hàng, số lượng và đơn giá nhập cho từng dòng.</p>
+              <span class="tile__meta">Bước 2</span>
+              <a class="btn btn-primary" href="pages/nhap-hang.html">Mở</a>
+            </article>
+            <article class="tile">
+              <h3>Kiểm tra &amp; chỉnh sửa</h3>
+              <p>Rà soát danh sách trước khi ghi nhận; sửa hoặc xóa dòng nếu sai sót.</p>
+              <span class="tile__meta">Bước 3</span>
+              <a class="btn btn-primary" href="pages/kiem-tra.html">Mở</a>
+            </article>
+            <article class="tile">
+              <h3>Xác nhận nhập kho</h3>
+              <p>Xem tóm tắt phiếu và xác nhận để hoàn tất nhập kho.</p>
+              <span class="tile__meta">Bước 4</span>
+              <a class="btn btn-primary" href="pages/xac-nhan.html">Mở</a>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+      (function () {
+        function refreshStats() {
+          var n = QTStore.getProducts().length;
+          document.getElementById("stat-lines").textContent = String(n);
+          var r = QTStore.getReceipt();
+          document.getElementById("stat-receipt").textContent =
+            r && r.orderCode ? r.orderCode : "Chưa có";
+          var nextEl = document.getElementById("stat-next");
+          if (!r || !r.orderCode) nextEl.textContent = "Tiếp nhận hàng";
+          else if (n === 0) nextEl.textContent = "Nhập chi tiết";
+          else nextEl.textContent = "Kiểm tra / Xác nhận";
+        }
+        refreshStats();
+        document.getElementById("btn-clear-session").addEventListener("click", function () {
+          if (confirm("Xóa toàn bộ dữ liệu phiên hiện tại trên trình duyệt? Hành động này không thể hoàn tác.")) {
+            QTStore.resetAll();
+            QTUi.toast("Đã xóa phiên làm việc.", "ok");
+            refreshStats();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

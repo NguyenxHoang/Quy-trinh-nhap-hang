@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Xác nhận nhập kho — Nhập kho</title>
+    <link rel="stylesheet" href="../css/style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Điều hướng chính">
+        <a class="sidebar__brand" href="../index.html">
+          <span class="sidebar__mark">W</span>
+          <span>Quản lý nhập kho</span>
+        </a>
+        <nav class="side-nav">
+          <div class="side-nav__label">Nhập kho</div>
+          <a class="side-nav__link" href="../index.html">Tổng quan</a>
+          <a class="side-nav__link" href="tiep-nhan.html">Tiếp nhận hàng</a>
+          <a class="side-nav__link" href="nhap-hang.html">Nhập chi tiết hàng</a>
+          <a class="side-nav__link" href="kiem-tra.html">Kiểm tra phiếu</a>
+          <a class="side-nav__link is-active" href="xac-nhan.html">Xác nhận nhập kho</a>
+        </nav>
+        <div class="sidebar__foot">Phiên bản giao diện 1.0</div>
+      </aside>
+
+      <div class="app-main">
+        <header class="topbar">
+          <div class="topbar__search">
+            <input type="search" placeholder="Tìm mã phiếu, mã đơn, SKU…" aria-label="Tìm kiếm" />
+          </div>
+          <div class="topbar__right">
+            <div class="topbar__user">
+              <div>
+                <strong>Nguyễn Trần Duy Hoàng</strong>
+                <span>Nhân viên kho · Kho trung tâm</span>
+              </div>
+              <div class="avatar" aria-hidden="true">NV</div>
+            </div>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../index.html">Trang chủ</a><span>/</span>Nhập kho<span>/</span>Xác nhận
+          </nav>
+
+          <div class="page-head" id="page-head-main">
+            <div>
+              <h1>Xác nhận nhập kho</h1>
+              <p>Kiểm tra lần cuối thông tin chứng từ và danh sách hàng trước khi ghi nhận vào kho.</p>
+            </div>
+            <div class="page-head__actions">
+              <a class="btn btn-secondary" href="kiem-tra.html">Quay lại kiểm tra</a>
+            </div>
+          </div>
+
+          <section class="card" id="main-card">
+            <h2>Tóm tắt phiếu</h2>
+            <div id="summary-receipt" class="alert alert--info"></div>
+
+            <h2 class="section-title" style="margin-top: 0.5rem">Chi tiết hàng nhập</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã SKU</th>
+                    <th>Tên hàng</th>
+                    <th>SL</th>
+                    <th>Đơn giá</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-sum"></tbody>
+              </table>
+            </div>
+            <p id="empty-sum" class="empty-state">Không có dòng hàng để xác nhận. Vui lòng hoàn tất bước nhập chi tiết.</p>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btn-confirm">Xác nhận nhập kho</button>
+            </div>
+          </section>
+
+          <div id="modal-confirm" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="modal">
+              <h3 id="modal-title">Ghi nhận phiếu nhập kho?</h3>
+              <p>
+                Hệ thống sẽ khóa phiếu, cập nhật tồn kho và ghi nhật ký nhập. Thao tác này không thể hoàn tác qua màn hình này.
+              </p>
+              <div class="btn-row" style="margin-top: 0">
+                <button type="button" class="btn btn-primary" id="modal-ok">Đồng ý</button>
+                <button type="button" class="btn btn-secondary" id="modal-cancel">Hủy</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="card" id="result-card" hidden>
+            <div class="success-hero">
+              <div class="success-hero__icon" aria-hidden="true">✓</div>
+              <h1 style="margin: 0; font-size: 1.35rem">Hoàn tất nhập kho</h1>
+              <p class="lead" style="margin-bottom: 0">Phiếu đã được ghi nhận thành công.</p>
+            </div>
+            <div class="alert alert--success" id="result-msg" style="margin-top: 1rem"></div>
+            <p style="margin: 1rem 0 0; font-size: 0.9rem; color: var(--muted)">
+              Bạn có thể tạo phiếu nhập mới hoặc quay về tổng quan để theo dõi công việc.
+            </p>
+            <div class="btn-row">
+              <a class="btn btn-primary" href="../index.html">Về tổng quan</a>
+              <a class="btn btn-secondary" href="tiep-nhan.html">Tạo phiếu mới</a>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+      (function () {
+        var tbody = document.getElementById("tbody-sum");
+        var emptySum = document.getElementById("empty-sum");
+        var recBox = document.getElementById("summary-receipt");
+        var modal = document.getElementById("modal-confirm");
+        var resultCard = document.getElementById("result-card");
+        var resultMsg = document.getElementById("result-msg");
+        var mainCard = document.getElementById("main-card");
+        var pageHead = document.getElementById("page-head-main");
+
+        function money(n) {
+          try {
+            return Number(n).toLocaleString("vi-VN") + " đ";
+          } catch (e) {
+            return n;
+          }
+        }
+
+        function escapeHtml(s) {
+          return String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function render() {
+          var r = QTStore.getReceipt();
+          if (r && r.orderCode) {
+            recBox.className = "alert alert--success";
+            recBox.textContent =
+              "Chứng từ: " +
+              r.orderCode +
+              " · Ngày nhận: " +
+              r.receiveDate +
+              " · Kiểm tra nhanh: " +
+              (r.receiveStatus === "ok" ? "Đạt" : r.receiveStatus === "thieu" ? "Thiếu hàng" : "Hàng lỗi");
+          } else {
+            recBox.className = "alert alert--warning";
+            recBox.textContent = "Chưa có thông tin tiếp nhận cho phiếu này.";
+          }
+
+          var list = QTStore.getProducts();
+          tbody.innerHTML = "";
+          list.forEach(function (row) {
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+              "<td>" +
+              escapeHtml(row.id) +
+              "</td><td>" +
+              escapeHtml(row.name) +
+              "</td><td>" +
+              escapeHtml(String(row.qty)) +
+              "</td><td>" +
+              money(row.price) +
+              "</td>";
+            tbody.appendChild(tr);
+          });
+          emptySum.style.display = list.length ? "none" : "block";
+          document.getElementById("btn-confirm").disabled = list.length === 0;
+        }
+
+        document.getElementById("btn-confirm").addEventListener("click", function () {
+          if (QTStore.getProducts().length === 0) {
+            QTUi.toast("Chưa có dòng hàng để xác nhận", "error");
+            return;
+          }
+          modal.hidden = false;
+        });
+
+        document.getElementById("modal-cancel").addEventListener("click", function () {
+          modal.hidden = true;
+          QTUi.toast("Đã hủy", "ok");
+        });
+
+        document.getElementById("modal-ok").addEventListener("click", function () {
+          modal.hidden = true;
+          QTStore.resetAll();
+          resultMsg.textContent =
+            "Phiếu nhập kho đã được ghi nhận. Tồn kho và nhật ký giao dịch đã được cập nhật theo dữ liệu bạn vừa xác nhận.";
+          resultCard.hidden = false;
+          mainCard.hidden = true;
+          pageHead.hidden = true;
+          QTUi.toast("Ghi nhận thành công", "ok");
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

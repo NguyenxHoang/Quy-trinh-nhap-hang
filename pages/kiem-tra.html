@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kiểm tra phiếu — Nhập kho</title>
+    <link rel="stylesheet" href="../css/style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Điều hướng chính">
+        <a class="sidebar__brand" href="../index.html">
+          <span class="sidebar__mark">W</span>
+          <span>Quản lý nhập kho</span>
+        </a>
+        <nav class="side-nav">
+          <div class="side-nav__label">Nhập kho</div>
+          <a class="side-nav__link" href="../index.html">Tổng quan</a>
+          <a class="side-nav__link" href="tiep-nhan.html">Tiếp nhận hàng</a>
+          <a class="side-nav__link" href="nhap-hang.html">Nhập chi tiết hàng</a>
+          <a class="side-nav__link is-active" href="kiem-tra.html">Kiểm tra phiếu</a>
+          <a class="side-nav__link" href="xac-nhan.html">Xác nhận nhập kho</a>
+        </nav>
+        <div class="sidebar__foot">Phiên bản giao diện 1.0</div>
+      </aside>
+
+      <div class="app-main">
+        <header class="topbar">
+          <div class="topbar__search">
+            <input type="search" placeholder="Tìm mã phiếu, mã đơn, SKU…" aria-label="Tìm kiếm" />
+          </div>
+          <div class="topbar__right">
+            <div class="topbar__user">
+              <div>
+                <strong>Nguyễn Trần Duy Hoàng</strong>
+                <span>Nhân viên kho · Kho trung tâm</span>
+              </div>
+              <div class="avatar" aria-hidden="true">NV</div>
+            </div>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../index.html">Trang chủ</a><span>/</span>Nhập kho<span>/</span>Kiểm tra phiếu
+          </nav>
+
+          <div class="page-head">
+            <div>
+              <h1>Kiểm tra phiếu nhập</h1>
+              <p>Rà soát danh sách dòng hàng; chỉnh sửa hoặc xóa trước khi xác nhận nhập kho.</p>
+            </div>
+            <div class="page-head__actions">
+              <a class="btn btn-secondary" href="nhap-hang.html">Quay lại nhập chi tiết</a>
+              <a class="btn btn-primary" href="xac-nhan.html">Xác nhận nhập kho</a>
+            </div>
+          </div>
+
+          <div class="split split--2">
+            <section class="card" style="margin-bottom: 0">
+              <h2>Danh sách dòng hàng</h2>
+              <div id="edit-error" class="alert alert--error" hidden role="alert"></div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã SKU</th>
+                      <th>Tên hàng</th>
+                      <th>SL</th>
+                      <th>Đơn giá</th>
+                      <th style="min-width: 7rem">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-list"></tbody>
+                </table>
+              </div>
+              <p id="empty-list" class="empty-state">Chưa có dữ liệu. Vui lòng quay lại bước nhập chi tiết.</p>
+            </section>
+
+            <section class="card" id="panel-edit" hidden>
+              <h2>Chỉnh sửa dòng</h2>
+              <p class="lead" style="margin-top: 0">Cập nhật thông tin cho dòng đang chọn.</p>
+              <form id="form-edit" class="form-grid two" style="max-width: none" onsubmit="return false">
+                <input type="hidden" id="edit-index" value="-1" />
+                <div>
+                  <label for="edit-id">Mã SKU</label>
+                  <input id="edit-id" type="text" readonly />
+                </div>
+                <div>
+                  <label for="edit-name">Tên hàng</label>
+                  <input id="edit-name" type="text" />
+                </div>
+                <div>
+                  <label for="edit-qty">Số lượng</label>
+                  <input id="edit-qty" type="number" min="0" step="1" />
+                </div>
+                <div>
+                  <label for="edit-price">Đơn giá (đ)</label>
+                  <input id="edit-price" type="number" min="0" step="1000" />
+                </div>
+              </form>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="btn-save-edit">Lưu thay đổi</button>
+                <button type="button" class="btn btn-ghost" id="btn-cancel-edit">Hủy</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+      (function () {
+        var tbody = document.getElementById("tbody-list");
+        var emptyList = document.getElementById("empty-list");
+        var panel = document.getElementById("panel-edit");
+        var err = document.getElementById("edit-error");
+
+        function money(n) {
+          try {
+            return Number(n).toLocaleString("vi-VN") + " đ";
+          } catch (e) {
+            return n;
+          }
+        }
+
+        function escapeHtml(s) {
+          return String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function closeEdit() {
+          panel.hidden = true;
+          document.getElementById("edit-index").value = "-1";
+          err.hidden = true;
+        }
+
+        function openEdit(index) {
+          var list = QTStore.getProducts();
+          var row = list[index];
+          if (!row) return;
+          document.getElementById("edit-index").value = String(index);
+          document.getElementById("edit-id").value = row.id;
+          document.getElementById("edit-name").value = row.name;
+          document.getElementById("edit-qty").value = row.qty;
+          document.getElementById("edit-price").value = row.price;
+          panel.hidden = false;
+          err.hidden = true;
+          panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        function render() {
+          var list = QTStore.getProducts();
+          tbody.innerHTML = "";
+          list.forEach(function (row, i) {
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+              "<td>" +
+              escapeHtml(row.id) +
+              "</td><td>" +
+              escapeHtml(row.name) +
+              "</td><td>" +
+              escapeHtml(String(row.qty)) +
+              "</td><td>" +
+              money(row.price) +
+              '</td><td><div class="table-actions">' +
+              '<button type="button" class="btn btn-secondary" data-act="edit" data-i="' +
+              i +
+              '">Sửa</button>' +
+              '<button type="button" class="btn btn-danger" data-act="del" data-i="' +
+              i +
+              '">Xóa</button></div></td>';
+            tbody.appendChild(tr);
+          });
+          emptyList.style.display = list.length ? "none" : "block";
+          tbody.querySelectorAll("button[data-act]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var i = Number(btn.getAttribute("data-i"));
+              if (btn.getAttribute("data-act") === "edit") openEdit(i);
+              else {
+                if (!confirm("Xóa dòng hàng này khỏi phiếu?")) return;
+                var list2 = QTStore.getProducts();
+                list2.splice(i, 1);
+                QTStore.setProducts(list2);
+                closeEdit();
+                render();
+                QTUi.toast("Đã xóa dòng hàng", "ok");
+              }
+            });
+          });
+        }
+
+        document.getElementById("btn-save-edit").addEventListener("click", function () {
+          err.hidden = true;
+          var idx = Number(document.getElementById("edit-index").value);
+          if (idx < 0) return;
+          var name = document.getElementById("edit-name").value.trim();
+          var qty = Number(document.getElementById("edit-qty").value);
+          var price = Number(document.getElementById("edit-price").value);
+          if (!name) {
+            err.textContent = "Tên hàng không được để trống.";
+            err.hidden = false;
+            return;
+          }
+          if (!(qty > 0)) {
+            err.textContent = "Số lượng phải lớn hơn 0.";
+            err.hidden = false;
+            QTUi.toast("Dữ liệu không hợp lệ", "error");
+            return;
+          }
+          if (price < 0 || isNaN(price)) {
+            err.textContent = "Đơn giá không hợp lệ.";
+            err.hidden = false;
+            return;
+          }
+          var list = QTStore.getProducts();
+          if (!list[idx]) return;
+          list[idx].name = name;
+          list[idx].qty = qty;
+          list[idx].price = price;
+          QTStore.setProducts(list);
+          render();
+          closeEdit();
+          QTUi.toast("Đã cập nhật dòng hàng", "ok");
+        });
+
+        document.getElementById("btn-cancel-edit").addEventListener("click", closeEdit);
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

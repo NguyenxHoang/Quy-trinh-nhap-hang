@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nhập chi tiết hàng — Nhập kho</title>
+    <link rel="stylesheet" href="../css/style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Điều hướng chính">
+        <a class="sidebar__brand" href="../index.html">
+          <span class="sidebar__mark">W</span>
+          <span>Quản lý nhập kho</span>
+        </a>
+        <nav class="side-nav">
+          <div class="side-nav__label">Nhập kho</div>
+          <a class="side-nav__link" href="../index.html">Tổng quan</a>
+          <a class="side-nav__link" href="tiep-nhan.html">Tiếp nhận hàng</a>
+          <a class="side-nav__link is-active" href="nhap-hang.html"
+            >Nhập chi tiết hàng</a
+          >
+          <a class="side-nav__link" href="kiem-tra.html">Kiểm tra phiếu</a>
+          <a class="side-nav__link" href="xac-nhan.html">Xác nhận nhập kho</a>
+        </nav>
+        <div class="sidebar__foot">Phiên bản giao diện 1.0</div>
+      </aside>
+
+      <div class="app-main">
+        <header class="topbar">
+          <div class="topbar__search">
+            <input
+              type="search"
+              placeholder="Tìm mã phiếu, mã đơn, SKU…"
+              aria-label="Tìm kiếm"
+            />
+          </div>
+          <div class="topbar__right">
+            <div class="topbar__user">
+              <div>
+                <strong>Nguyễn Trần Duy Hoàng</strong>
+                <span>Nhân viên kho · Kho trung tâm</span>
+              </div>
+              <div class="avatar" aria-hidden="true">NV</div>
+            </div>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../index.html">Trang chủ</a><span>/</span>Nhập
+            kho<span>/</span>Nhập chi tiết
+          </nav>
+
+          <div class="page-head">
+            <div>
+              <h1>Nhập chi tiết hàng hóa</h1>
+              <p>
+                Khai báo từng dòng hàng: mã SKU, tên, số lượng và đơn giá nhập.
+              </p>
+            </div>
+            <div class="page-head__actions">
+              <a class="btn btn-secondary" href="tiep-nhan.html"
+                >Quay lại tiếp nhận</a
+              >
+              <a class="btn btn-primary" href="kiem-tra.html">Kiểm tra phiếu</a>
+            </div>
+          </div>
+
+          <div id="banner-receipt" class="alert alert--info" hidden></div>
+
+          <section class="card">
+            <h2>Thêm dòng hàng</h2>
+
+            <div
+              id="form-error"
+              class="alert alert--error"
+              hidden
+              role="alert"
+            ></div>
+
+            <form
+              id="form-product"
+              class="inline-fields"
+              onsubmit="return false;"
+            >
+              <div class="form-grid two" style="flex: 1; margin: 0">
+                <div>
+                  <label for="pid">Mã SKU</label>
+                  <input
+                    id="pid"
+                    type="text"
+                    placeholder="VD: SKU-10492"
+                    autocomplete="off"
+                  />
+                </div>
+                <div>
+                  <label for="pname">Tên hàng</label>
+                  <input
+                    id="pname"
+                    type="text"
+                    placeholder="Tên hiển thị trên phiếu"
+                  />
+                </div>
+                <div>
+                  <label for="pqty">Số lượng nhập</label>
+                  <input
+                    id="pqty"
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="0"
+                  />
+                </div>
+                <div>
+                  <label for="pprice">Đơn giá nhập (đ)</label>
+                  <input
+                    id="pprice"
+                    type="number"
+                    min="0"
+                    step="1000"
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+              <div class="btn-row" style="margin: 0">
+                <button type="button" class="btn btn-primary" id="btn-add">
+                  Thêm vào phiếu
+                </button>
+                <button type="button" class="btn btn-secondary" id="btn-new">
+                  Nhập dòng mới
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card">
+            <h2>Chi tiết phiếu nháp</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã SKU</th>
+                    <th>Tên hàng</th>
+                    <th>SL</th>
+                    <th>Đơn giá</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-products"></tbody>
+              </table>
+            </div>
+            <p id="empty-products" class="empty-state">
+              Chưa có dòng hàng. Hãy thêm ít nhất một dòng để tiếp tục.
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+      (function () {
+        var tbody = document.getElementById("tbody-products");
+        var emptyMsg = document.getElementById("empty-products");
+        var errBox = document.getElementById("form-error");
+        var banner = document.getElementById("banner-receipt");
+
+        function money(n) {
+          try {
+            return Number(n).toLocaleString("vi-VN") + " đ";
+          } catch (e) {
+            return n;
+          }
+        }
+
+        function render() {
+          var list = QTStore.getProducts();
+          tbody.innerHTML = "";
+          list.forEach(function (row) {
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+              "<td>" +
+              escapeHtml(row.id) +
+              "</td><td>" +
+              escapeHtml(row.name) +
+              "</td><td>" +
+              escapeHtml(String(row.qty)) +
+              "</td><td>" +
+              money(row.price) +
+              "</td>";
+            tbody.appendChild(tr);
+          });
+          emptyMsg.style.display = list.length ? "none" : "block";
+        }
+
+        function escapeHtml(s) {
+          return String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function showErr(msg) {
+          errBox.textContent = msg;
+          errBox.hidden = false;
+          QTUi.toast(msg, "error");
+        }
+
+        function clearErr() {
+          errBox.hidden = true;
+        }
+
+        function readForm() {
+          return {
+            id: document.getElementById("pid").value.trim(),
+            name: document.getElementById("pname").value.trim(),
+            qty: Number(document.getElementById("pqty").value),
+            price: Number(document.getElementById("pprice").value),
+          };
+        }
+
+        function normalizeSku(s) {
+          return String(s).trim().toUpperCase();
+        }
+
+        function skuExistsOnVoucher(list, sku) {
+          var key = normalizeSku(sku);
+          if (!key) return false;
+          for (var i = 0; i < list.length; i++) {
+            if (normalizeSku(list[i].id) === key) return true;
+          }
+          return false;
+        }
+
+        function validate(p) {
+          if (!p.id || !p.name) return "Vui lòng nhập mã SKU và tên hàng.";
+          if (!(p.qty > 0)) return "Số lượng phải lớn hơn 0.";
+          if (p.price < 0 || isNaN(p.price)) return "Đơn giá không hợp lệ.";
+          return null;
+        }
+
+        document
+          .getElementById("btn-add")
+          .addEventListener("click", function () {
+            clearErr();
+            var p = readForm();
+            var v = validate(p);
+            if (v) {
+              showErr(v);
+              return;
+            }
+            var list = QTStore.getProducts();
+            if (skuExistsOnVoucher(list, p.id)) {
+              showErr(
+                "Mã SKU này đã có trên phiếu. Mỗi SKU chỉ được khai báo một lần — vui lòng sửa dòng hiện có (bước kiểm tra) hoặc dùng mã khác.",
+              );
+              return;
+            }
+            list.push({ id: p.id, name: p.name, qty: p.qty, price: p.price });
+            QTStore.setProducts(list);
+            render();
+            QTUi.toast("Đã thêm dòng hàng", "ok");
+          });
+
+        document
+          .getElementById("btn-new")
+          .addEventListener("click", function () {
+            document.getElementById("pid").value = "";
+            document.getElementById("pname").value = "";
+            document.getElementById("pqty").value = "";
+            document.getElementById("pprice").value = "";
+            clearErr();
+            document.getElementById("pid").focus();
+          });
+
+        var r = QTStore.getReceipt();
+        if (!r || !r.orderCode) {
+          banner.textContent =
+            "Chưa có thông tin tiếp nhận cho phiên này. Nên hoàn tất bước tiếp nhận hàng trước; bạn vẫn có thể nhập chi tiết nếu được phép.";
+          banner.hidden = false;
+        } else {
+          banner.textContent =
+            "Đang nhập cho chứng từ: " +
+            r.orderCode +
+            " — ngày nhận " +
+            r.receiveDate +
+            ".";
+          banner.classList.remove("alert--info");
+          banner.classList.add("alert--success");
+          banner.hidden = false;
+        }
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
